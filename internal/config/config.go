@@ -57,7 +57,6 @@ type PanelConfig struct {
 	Token     string `yaml:"token"`
 	TokenEnv  string `yaml:"token_env,omitempty"`
 	NodeID    int    `yaml:"node_id"`
-	NodeType  string `yaml:"node_type"`
 	MachineID int    `yaml:"-"`
 }
 
@@ -560,10 +559,9 @@ func (c *Config) validate() error {
 	return nil
 }
 
-func (c *Config) ExpandMachineNode(nodeID int, nodeType string) *Config {
+func (c *Config) ExpandMachineNode(nodeID int) *Config {
 	nodeCfg := *c
 	nodeCfg.Panel.NodeID = nodeID
-	nodeCfg.Panel.NodeType = nodeType
 	nodeCfg.Panel.Token = c.Machine.Token
 	nodeCfg.Panel.MachineID = c.Machine.MachineID
 

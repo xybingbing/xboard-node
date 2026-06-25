@@ -1,7 +1,6 @@
 package nlog
 
 import (
-	"context"
 	"fmt"
 	"io"
 	"log/slog"
@@ -28,7 +27,6 @@ type NodeLog struct {
 
 var (
 	mu          sync.RWMutex
-	defaultNode string
 	nodeLoggers = make(map[string]*NodeLog)
 
 	logMu     sync.RWMutex
@@ -62,12 +60,6 @@ func formatMsg(msg string, args []any) string {
 		}
 	}
 	return b.String()
-}
-
-func SetDefault(prefix string) {
-	mu.Lock()
-	defaultNode = prefix
-	mu.Unlock()
 }
 
 func ForNode(protocol string, port int) *NodeLog {
@@ -211,83 +203,10 @@ func logWithColor(level slog.Level, prefix, msg string, args ...any) {
 	)
 }
 
-type StartupSummary struct {
-	mu    sync.Mutex
-	nodes []nodeInfo
-}
-
-type nodeInfo struct {
-	Protocol string
-	Port     int
-	Users    int
-}
-
-func NewStartupSummary() *StartupSummary {
-	return &StartupSummary{}
-}
-
-func (s *StartupSummary) AddNode(protocol string, port, users int) {
-	s.mu.Lock()
-	s.nodes = append(s.nodes, nodeInfo{protocol, port, users})
-	s.mu.Unlock()
-}
-
-func (s *StartupSummary) Print() {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-
-	if len(s.nodes) == 0 {
-		Core().Warn("no nodes configured")
-		return
-	}
-
-	byProto := make(map[string][]nodeInfo)
-	for _, n := range s.nodes {
-		proto := normalizeProto(n.Protocol)
-		byProto[proto] = append(byProto[proto], n)
-	}
-
-	parts := make([]string, 0, len(byProto))
-	for proto, nodes := range byProto {
-		ports := make([]string, 0, len(nodes))
-		for _, n := range nodes {
-			ports = append(ports, fmt.Sprintf("%d", n.Port))
-		}
-		parts = append(parts, fmt.Sprintf("%s:%s", proto, strings.Join(ports, ",")))
-	}
-
-	Core().Info(fmt.Sprintf("started %d nodes: %s", len(s.nodes), strings.Join(parts, " | ")))
-}
-
-func ConfigUpdated(nl *NodeLog, users int) {
-	nl.Info(fmt.Sprintf("config updated, %d users", users))
-}
-
-func HotReload(nl *NodeLog, what string) {
-	nl.Debug(fmt.Sprintf("hot-reload: %s", what))
-}
-
-func FullRestart(nl *NodeLog, reason string) {
-	nl.Info(fmt.Sprintf("kernel restart: %s", reason))
-}
-
 func ReportPushed(users, online int) {
 	Core().Info(fmt.Sprintf("report pushed: %d users, %d online", users, online))
 }
 
 func TrackerStats(conns, users int) {
 	Core().Debug(fmt.Sprintf("tracker: %d conns, %d users online", conns, users))
-}
-
-type ctxKey struct{}
-
-func WithNode(ctx context.Context, nl *NodeLog) context.Context {
-	return context.WithValue(ctx, ctxKey{}, nl)
-}
-
-func FromContext(ctx context.Context) *NodeLog {
-	if nl, ok := ctx.Value(ctxKey{}).(*NodeLog); ok {
-		return nl
-	}
-	return Core()
 }

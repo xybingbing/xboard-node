@@ -21,9 +21,6 @@ func NewMachinePanelControlPlane(client *panel.Client, kcfg config.KernelConfig)
 	}
 }
 
-func (p *MachinePanelControlPlane) SupportsPolling() bool   { return true }
-func (p *MachinePanelControlPlane) SupportsReporting() bool { return true }
-
 func (p *MachinePanelControlPlane) Initial(ctx context.Context) (Bootstrap, error) {
 	snapshot, err := p.fetchSnapshot(ctx, "initial")
 	if err != nil {

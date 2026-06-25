@@ -9,20 +9,14 @@ import (
 	"time"
 
 	"github.com/cedar2025/xboard-node/internal/config"
+	"github.com/cedar2025/xboard-node/internal/model"
 	"github.com/sagernet/sing-box/adapter"
 	singM "github.com/sagernet/sing/common/metadata"
 	"golang.org/x/time/rate"
 )
 
-func TestSingBoxCapabilities(t *testing.T) {
+func TestSingBoxProtocols(t *testing.T) {
 	s := New(config.KernelConfig{Type: "sing-box"})
-	caps := s.Capabilities()
-	if !caps.PerUserSpeedLimit || !caps.DeviceLimit || !caps.AliveIPTracking || !caps.ForceCloseUser {
-		t.Fatalf("unexpected sing-box capabilities: %+v", caps)
-	}
-	if caps.BuiltInTrafficStats || caps.ForceCloseConnection {
-		t.Fatalf("unexpected sing-box capabilities: %+v", caps)
-	}
 	protocols := s.Protocols()
 	found := false
 	for _, protocol := range protocols {
@@ -74,7 +68,7 @@ func testInboundContext(uuid, ip string) adapter.InboundContext {
 
 func TestConnTrackerRoutedConnectionTracksTrafficAndAliveIPs(t *testing.T) {
 	tracker := NewConnTracker(0)
-	tracker.SetUserMap(map[string]int{"uuid-1": 1})
+	tracker.SetUserMap(map[string]model.UserIdEmail{"uuid-1": {Uid: 1, Email: "u1@example.com"}})
 	base := &testConn{reads: [][]byte{[]byte("hello")}}
 
 	wrapped := tracker.RoutedConnection(context.Background(), base, testInboundContext("uuid-1", "1.1.1.1"), nil, nil)
@@ -116,7 +110,7 @@ func TestConnTrackerRoutedConnectionTracksTrafficAndAliveIPs(t *testing.T) {
 
 func TestConnTrackerRoutedConnectionRejectsWhenDeviceLimitExceeded(t *testing.T) {
 	tracker := NewConnTracker(0)
-	tracker.SetUserMap(map[string]int{"uuid-1": 1})
+	tracker.SetUserMap(map[string]model.UserIdEmail{"uuid-1": {Uid: 1, Email: "u1@example.com"}})
 	tracker.SetDeviceLimitFunc(func(uuid string) (int, bool) {
 		if uuid != "uuid-1" {
 			return 0, false
@@ -142,7 +136,7 @@ func TestConnTrackerRoutedConnectionRejectsWhenDeviceLimitExceeded(t *testing.T)
 
 func TestConnTrackerCheckDeviceGateMergesFreshGlobalDevices(t *testing.T) {
 	tracker := NewConnTracker(0)
-	tracker.SetUserMap(map[string]int{"uuid-1": 1})
+	tracker.SetUserMap(map[string]model.UserIdEmail{"uuid-1": {Uid: 1, Email: "u1@example.com"}})
 	us := tracker.users[1]
 	us.addConn("1.1.1.1")
 	tracker.UpdateGlobalDevices(map[int][]string{1: {"9.9.9.9"}})
@@ -163,7 +157,7 @@ func TestConnTrackerCheckDeviceGateMergesFreshGlobalDevices(t *testing.T) {
 
 func TestConnTrackerCloseByIDClosesTrackedConnection(t *testing.T) {
 	tracker := NewConnTracker(0)
-	tracker.SetUserMap(map[string]int{"uuid-1": 1})
+	tracker.SetUserMap(map[string]model.UserIdEmail{"uuid-1": {Uid: 1, Email: "u1@example.com"}})
 	base := &testConn{}
 	wrapped := tracker.RoutedConnection(context.Background(), base, testInboundContext("uuid-1", "1.1.1.1"), nil, nil)
 	tracked, ok := wrapped.(*trackedConn)
@@ -180,7 +174,7 @@ func TestConnTrackerCloseByIDClosesTrackedConnection(t *testing.T) {
 
 func TestConnTrackerRateLimitHonorsContextCancellation(t *testing.T) {
 	tracker := NewConnTracker(0)
-	tracker.SetUserMap(map[string]int{"uuid-1": 1})
+	tracker.SetUserMap(map[string]model.UserIdEmail{"uuid-1": {Uid: 1, Email: "u1@example.com"}})
 	tracker.SetSpeedLimitFunc(func(uuid string) *rate.Limiter {
 		if uuid != "uuid-1" {
 			return nil

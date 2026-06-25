@@ -86,7 +86,7 @@ func (o *Orchestrator) startNode(ctx context.Context, mn panel.MachineNode) {
 	o.nodes[mn.ID] = &nodeHandle{cancel: cancel, done: done}
 	o.mu.Unlock()
 
-	nodeCfg := o.cfg.ExpandMachineNode(mn.ID, mn.Type)
+	nodeCfg := o.cfg.ExpandMachineNode(mn.ID)
 	perNodeClient := o.client.ForNode(mn.ID)
 
 	cp := controlplane.NewMachinePanelControlPlane(perNodeClient, nodeCfg.Kernel)

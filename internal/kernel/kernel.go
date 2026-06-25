@@ -11,15 +11,6 @@ import (
 	"golang.org/x/time/rate"
 )
 
-type Capabilities struct {
-	PerUserSpeedLimit    bool
-	DeviceLimit          bool
-	BuiltInTrafficStats  bool
-	AliveIPTracking      bool
-	ForceCloseConnection bool
-	ForceCloseUser       bool
-}
-
 // TLSCert 保存 PEM 编码的证书和私钥内容。
 // 所有证书模式最终都会归一为 PEM，内核无需关心文件路径。
 type TLSCert struct {
@@ -41,8 +32,6 @@ type Kernel interface {
 	Name() string
 	// Protocols 返回当前内核支持的协议。
 	Protocols() []string
-	// Capabilities 返回当前内核明确支持的运行能力。
-	Capabilities() Capabilities
 
 	// ─── 生命周期 ──────────────────────────────────────────────────────
 	// Start 使用节点配置和初始用户集启动内核。
@@ -66,10 +55,6 @@ type Kernel interface {
 	// ─── 观测数据 ──────────────────────────────────────────────────────
 	// GetUserTraffic 返回用户流量、在线 IP 集合和当前连接数。
 	GetUserTraffic(ctx context.Context) (traffic map[int][2]int64, aliveIPs map[int]map[string]bool, connCount int, err error)
-	// CloseConnection 关闭指定连接。
-	CloseConnection(ctx context.Context, connID string) error
-	// CloseUserConnections 关闭指定用户的所有连接。
-	CloseUserConnections(ctx context.Context, uuid string) error
 	// SetSpeedLimitFunc 设置按用户限速的查询函数。
 	SetSpeedLimitFunc(fn func(uuid string) *rate.Limiter)
 	// SetDeviceLimitFunc 设置按用户设备限制的查询函数。

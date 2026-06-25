@@ -288,9 +288,6 @@ func (s *Service) applyNodeCert(ctx context.Context, newCfg *config.CertConfig) 
 
 // pullViaAPIAsync 在后台通过 REST 拉取配置和用户，并把结果交回主循环应用。
 func (s *Service) pullViaAPIAsync(ctx context.Context) {
-	if !s.source.SupportsPolling() {
-		return
-	}
 	if !s.pullActive.CompareAndSwap(false, true) {
 		nlog.Core().Debug("pull already in progress, skipping")
 		return
@@ -474,7 +471,7 @@ func (s *Service) applyUserDelta(ctx context.Context, action string, deltaUsers 
 	switch action {
 	case "add":
 
-		if deltaUsers == nil || len(deltaUsers) == 0 {
+		if len(deltaUsers) == 0 {
 			return
 		}
 		merged := mergeUsers(s.lastUsers, deltaUsers)
@@ -508,7 +505,7 @@ func (s *Service) applyUserDelta(ctx context.Context, action string, deltaUsers 
 
 	case "remove":
 
-		if deltaUsers == nil || len(deltaUsers) == 0 {
+		if len(deltaUsers) == 0 {
 			return
 		}
 		filtered := subtractUsers(s.lastUsers, deltaUsers)
@@ -563,7 +560,7 @@ func subtractUsers(base, delta []model.UserSpec) []model.UserSpec {
 	if base == nil {
 		return nil
 	}
-	if delta == nil || len(delta) == 0 {
+	if len(delta) == 0 {
 		return base
 	}
 	removeSet := make(map[int]struct{}, len(delta))
@@ -631,9 +628,6 @@ func (s *Service) trackAndEnforce(ctx context.Context) {
 }
 
 func (s *Service) pushReportAsync() {
-	if !s.sink.SupportsReporting() {
-		return
-	}
 	if !s.pushActive.CompareAndSwap(false, true) {
 		nlog.Core().Debug("push already in progress, skipping")
 		return
@@ -670,9 +664,6 @@ func (s *Service) pushReportAsync() {
 }
 
 func (s *Service) pushReportSync() {
-	if !s.sink.SupportsReporting() {
-		return
-	}
 	traffic := s.tracker.FlushTraffic()
 	aliveIPs := s.tracker.FlushAliveIPs()
 	online := s.tracker.CurrentOnline()

@@ -38,12 +38,10 @@ type Source interface {
 	Initial(ctx context.Context) (Bootstrap, error)
 	Poll(ctx context.Context) (Snapshot, error)
 	Metrics() APIMetrics
-	SupportsPolling() bool
 }
 
 type Sink interface {
 	Report(payload ReportPayload) error
-	SupportsReporting() bool
 }
 
 type ControlPlane interface {

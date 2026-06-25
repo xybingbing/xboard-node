@@ -195,28 +195,6 @@ func TestReport_Success(t *testing.T) {
 	}
 }
 
-func TestResetETags(t *testing.T) {
-	callCount := 0
-	ts, client := newTestServer(func(w http.ResponseWriter, r *http.Request) {
-		callCount++
-		if callCount <= 2 {
-			w.Header().Set("ETag", `"e1"`)
-			json.NewEncoder(w).Encode(NodeConfig{Protocol: "ss"})
-			return
-		}
-		// Reset 后不应继续携带旧的 If-None-Match。
-		if r.Header.Get("If-None-Match") != "" {
-			t.Errorf("expected no If-None-Match after reset, got %q", r.Header.Get("If-None-Match"))
-		}
-		json.NewEncoder(w).Encode(NodeConfig{Protocol: "ss"})
-	})
-	defer ts.Close()
-
-	client.GetConfig()
-	client.ResetETags()
-	client.GetConfig()
-}
-
 func TestReport_ServerError(t *testing.T) {
 	ts, client := newTestServer(func(w http.ResponseWriter, r *http.Request) {
 		w.WriteHeader(http.StatusServiceUnavailable)

@@ -34,9 +34,8 @@ type fakeKernel struct {
 	deviceLimitFunc func(string) (int, bool)
 }
 
-func (f *fakeKernel) Name() string                      { return "fake" }
-func (f *fakeKernel) Protocols() []string               { return []string{"vless"} }
-func (f *fakeKernel) Capabilities() kernel.Capabilities { return kernel.Capabilities{} }
+func (f *fakeKernel) Name() string        { return "fake" }
+func (f *fakeKernel) Protocols() []string { return []string{"vless"} }
 func (f *fakeKernel) Start(nodeConfig *model.NodeSpec, users []model.UserSpec, tls kernel.TLSCert) error {
 	_, _, _ = nodeConfig, users, tls
 	f.startCalls++
@@ -82,14 +81,6 @@ func (f *fakeKernel) UpdateUsers(users []model.UserSpec) (int, int, error) {
 func (f *fakeKernel) GetUserTraffic(ctx context.Context) (map[int][2]int64, map[int]map[string]bool, int, error) {
 	_ = ctx
 	return nil, nil, 0, nil
-}
-func (f *fakeKernel) CloseConnection(ctx context.Context, connID string) error {
-	_, _ = ctx, connID
-	return nil
-}
-func (f *fakeKernel) CloseUserConnections(ctx context.Context, uuid string) error {
-	_, _ = ctx, uuid
-	return nil
 }
 func (f *fakeKernel) SetSpeedLimitFunc(fn func(uuid string) *rate.Limiter) { f.speedLimitFunc = fn }
 func (f *fakeKernel) SetDeviceLimitFunc(fn func(uuid string) (int, bool))  { f.deviceLimitFunc = fn }

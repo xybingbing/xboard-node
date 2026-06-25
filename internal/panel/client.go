@@ -31,7 +31,6 @@ type Client struct {
 	baseURL    string
 	token      string
 	nodeID     int
-	nodeType   string
 	machineID  int
 	httpClient *http.Client
 
@@ -48,7 +47,6 @@ func NewClient(cfg config.PanelConfig) *Client {
 		baseURL:   strings.TrimRight(cfg.URL, "/"),
 		token:     cfg.Token,
 		nodeID:    cfg.NodeID,
-		nodeType:  cfg.NodeType,
 		machineID: cfg.MachineID,
 		httpClient: &http.Client{
 			Timeout: 30 * time.Second,
@@ -67,15 +65,9 @@ func (c *Client) ForNode(nodeID int) *Client {
 		baseURL:    c.baseURL,
 		token:      c.token,
 		nodeID:     nodeID,
-		nodeType:   c.nodeType,
 		machineID:  c.machineID,
 		httpClient: c.httpClient,
 	}
-}
-
-// ResetConfigETag 清空配置 ETag，让下一次配置拉取返回完整内容。
-func (c *Client) ResetConfigETag() {
-	c.configETag = ""
 }
 
 // Report 通过 REST 上报流量、在线状态和节点运行指标。
@@ -243,12 +235,6 @@ func (c *Client) GetUsers() ([]User, error) {
 		c.userETag = etag
 	}
 	return usersResp.Users, nil
-}
-
-// ResetETags 清空配置和用户 ETag，强制下一次请求返回完整数据。
-func (c *Client) ResetETags() {
-	c.configETag = ""
-	c.userETag = ""
 }
 
 // GetMachineNodes 获取绑定到当前机器的节点列表。

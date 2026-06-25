@@ -19,12 +19,6 @@ import (
 	"github.com/cedar2025/xboard-node/internal/nlog"
 )
 
-var ipPool = sync.Pool{
-	New: func() interface{} {
-		return make(map[string]struct{}, 16)
-	},
-}
-
 // ─── Per-user statistics（按用户统计）─────────────────────────────────────────
 
 // userStats 存储每个用户的流量计数器以及活跃 IP 追踪信息。
@@ -54,36 +48,6 @@ func (u *userStats) removeConn(sourceIP string) {
 		delete(u.ips, sourceIP)
 	}
 	u.mu.Unlock()
-}
-
-func (u *userStats) distinctIPs() int {
-	u.mu.Lock()
-	n := len(u.ips)
-	u.mu.Unlock()
-	return n
-}
-
-func (u *userStats) ipSnapshot() map[string]struct{} {
-	cp := ipPool.Get().(map[string]struct{})
-	for k := range cp {
-		delete(cp, k)
-	}
-	u.mu.Lock()
-	for ip := range u.ips {
-		cp[ip] = struct{}{}
-	}
-	u.mu.Unlock()
-	return cp
-}
-
-// releaseIPSnapshot 将快照（snapshot）归还给对象池（pool）。
-// 大型 map 会被直接丢弃，以防止内存膨胀。
-func releaseIPSnapshot(m map[string]struct{}) {
-
-	if len(m) > 64 {
-		return
-	}
-	ipPool.Put(m)
 }
 
 // aliveIPList 以布尔型 map 的形式返回当前活跃的 IP 集合（用于上报统计）。
