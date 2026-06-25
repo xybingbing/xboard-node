@@ -37,8 +37,6 @@ type userStats struct {
 	mu        sync.RWMutex
 	ips       map[string]int
 	connCount int
-
-	email string
 }
 
 func (u *userStats) addConn(sourceIP string) {
@@ -202,15 +200,15 @@ func (t *ConnTracker) RoutedConnection(
 	sourceIP := metadata.Source.Addr.String()
 
 	t.usersMu.RLock()
-	uid := t.uuidMap[uuid]
-	us := t.users[uid.Uid]
+	user := t.uuidMap[uuid]
+	us := t.users[user.Uid]
 	t.usersMu.RUnlock()
 
-	println("调试----->>>>", "uid:", uid.Uid, "sourceIP:", sourceIP, "Destination:", metadata.Destination.String())
+	println("调试----->>>>", "uid:", user.Uid, "email", user.Email, "sourceIP:", sourceIP, "Destination:", metadata.Destination.String())
 
 	if dlf := t.deviceLimitFunc.Load(); dlf != nil {
 		if limit, hasLimit := (*dlf)(uuid); hasLimit {
-			if t.checkDeviceGate(us, uid.Uid, sourceIP, limit) {
+			if t.checkDeviceGate(us, user.Uid, sourceIP, limit) {
 				nlog.Core().Info("singbox: device limit gate-keep, rejecting connection",
 					"user", uuid, "ip", sourceIP, "limit", limit)
 				conn.Close()
@@ -238,7 +236,7 @@ func (t *ConnTracker) RoutedConnection(
 		Conn:     conn,
 		tracker:  t,
 		us:       us,
-		userID:   uid.Uid,
+		userID:   user.Uid,
 		connID:   connID,
 		sourceIP: sourceIP,
 		limiter:  lim,
@@ -260,15 +258,15 @@ func (t *ConnTracker) RoutedPacketConnection(
 	sourceIP := metadata.Source.Addr.String()
 
 	t.usersMu.RLock()
-	uid := t.uuidMap[uuid]
-	us := t.users[uid.Uid]
+	user := t.uuidMap[uuid]
+	us := t.users[user.Uid]
 	t.usersMu.RUnlock()
 
-	println("调试----->>>>", "uid:", uid.Uid, "sourceIP:", sourceIP, "Destination:", metadata.Destination.String())
+	println("调试----->>>>", "uid:", user.Uid, "email", user.Email, "sourceIP:", sourceIP, "Destination:", metadata.Destination.String())
 
 	if dlf := t.deviceLimitFunc.Load(); dlf != nil {
 		if limit, hasLimit := (*dlf)(uuid); hasLimit {
-			if t.checkDeviceGate(us, uid.Uid, sourceIP, limit) {
+			if t.checkDeviceGate(us, user.Uid, sourceIP, limit) {
 				nlog.Core().Info("singbox: device limit gate-keep, rejecting UDP connection",
 					"user", uuid, "ip", sourceIP, "limit", limit)
 				conn.Close()
@@ -292,7 +290,7 @@ func (t *ConnTracker) RoutedPacketConnection(
 		PacketConn: conn,
 		tracker:    t,
 		us:         us,
-		userID:     uid.Uid,
+		userID:     user.Uid,
 		connID:     connID,
 		sourceIP:   sourceIP,
 		limiter:    lim,
