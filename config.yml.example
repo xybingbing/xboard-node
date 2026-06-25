@@ -1,0 +1,29 @@
+# Xboard-Node 配置示例
+# 当前节点端只支持 machine 模式：进程会从面板动态发现并启动本机绑定的节点。
+
+panel:
+  url: "https://panel.example.com"
+
+machine:
+  machine_id: 1
+  token: "your-machine-token"
+  # 也可以使用环境变量读取机器 token：
+  # token_env: "MACHINE_TOKEN"
+
+kernel:
+  type: "singbox"
+  log_level: "warn"
+  # config_dir 留空时默认使用配置文件所在目录。
+  # config_dir: "/etc/xboard-node"
+
+node:
+  # 节点数据上报间隔，0 表示使用面板返回的默认值。
+  push_interval: 0
+  # 节点配置和用户轮询间隔，0 表示使用面板返回的默认值。
+  pull_interval: 0
+  # 本地流量采样间隔，单位秒。
+  track_interval: 10
+
+log:
+  level: "info"
+  output: "stdout"
