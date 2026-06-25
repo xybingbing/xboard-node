@@ -27,8 +27,8 @@ require (
 	github.com/libdns/route53 v1.6.0
 	github.com/libdns/tencentcloud v1.4.3
 	github.com/libdns/vultr/v2 v2.0.4
-	github.com/sagernet/sing v0.8.2
-	github.com/sagernet/sing-box v1.13.2
+	github.com/sagernet/sing v0.8.10
+	github.com/sagernet/sing-box v1.13.13
 	github.com/shirou/gopsutil/v4 v4.26.2
 	golang.org/x/term v0.41.0
 	golang.org/x/time v0.12.0

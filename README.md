@@ -40,6 +40,10 @@ make build
 ./xboard-node -c config.yml
 ```
 
+## 访问日志
+
+用户访问记录会写入独立日志文件，不走应用日志系统。默认路径为当前工作目录下的 `log/access-YYYY-MM-DD.log`，格式为 JSON Lines；可通过 `kernel.access_log_dir` 指定目录。
+
 ## 扩展配置
 
 - 自定义路由：[docs-custom-routes.md](docs-custom-routes.md)

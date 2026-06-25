@@ -72,11 +72,27 @@ machine:
 	if cfg.Kernel.GeoDataDir != expectedDir {
 		t.Errorf("geo_data_dir: got %q, want %q", cfg.Kernel.GeoDataDir, expectedDir)
 	}
+	if cfg.Kernel.AccessLogDir != "log" {
+		t.Errorf("access_log_dir: got %q, want log", cfg.Kernel.AccessLogDir)
+	}
 	if cfg.Node.TrackInterval != 10 {
 		t.Errorf("track_interval: got %d, want 10", cfg.Node.TrackInterval)
 	}
 	if cfg.Node.DeviceReportInterval != 30 {
 		t.Errorf("device_report_interval: got %d, want 30", cfg.Node.DeviceReportInterval)
+	}
+}
+
+func TestExpandMachineNodeKeepsAccessLogDir(t *testing.T) {
+	cfg := &Config{
+		Kernel:  KernelConfig{ConfigDir: "/var/lib/xboard-node"},
+		Machine: &MachineConfig{MachineID: 1, Token: "tok"},
+	}
+	cfg.setDefaultsFrom("/var/lib/xboard-node")
+
+	nodeCfg := cfg.ExpandMachineNode(4)
+	if nodeCfg.Kernel.AccessLogDir != "log" {
+		t.Fatalf("access_log_dir: got %q, want log", nodeCfg.Kernel.AccessLogDir)
 	}
 }
 

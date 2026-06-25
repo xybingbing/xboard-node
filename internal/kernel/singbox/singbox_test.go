@@ -2,12 +2,16 @@ package singbox
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"net"
 	"net/netip"
+	"os"
+	"path/filepath"
 	"testing"
 	"time"
 
+	"github.com/cedar2025/xboard-node/internal/accesslog"
 	"github.com/cedar2025/xboard-node/internal/config"
 	"github.com/cedar2025/xboard-node/internal/model"
 	"github.com/sagernet/sing-box/adapter"
@@ -105,6 +109,36 @@ func TestConnTrackerRoutedConnectionTracksTrafficAndAliveIPs(t *testing.T) {
 	}
 	if connCount != 0 {
 		t.Fatalf("connCount after close = %d, want 0", connCount)
+	}
+}
+
+func TestConnTrackerRoutedConnectionWritesAccessLog(t *testing.T) {
+	dir := t.TempDir()
+	logger, err := accesslog.NewDailyLogger(dir)
+	if err != nil {
+		t.Fatalf("NewDailyLogger: %v", err)
+	}
+
+	tracker := NewConnTracker(0)
+	tracker.SetAccessLogger(logger)
+	tracker.SetUserMap(map[string]model.UserIdEmail{"uuid-1": {Uid: 1, Email: "u1@example.com"}})
+
+	base := &testConn{}
+	_ = tracker.RoutedConnection(context.Background(), base, testInboundContext("uuid-1", "1.1.1.1"), nil, nil)
+	tracker.CloseAccessLogger()
+
+	path := filepath.Join(dir, "access-"+time.Now().Local().Format("2006-01-02")+".log")
+	data, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatalf("ReadFile: %v", err)
+	}
+
+	var got map[string]any
+	if err := json.Unmarshal(data[:len(data)-1], &got); err != nil {
+		t.Fatalf("json line: %v", err)
+	}
+	if got["network"] != "tcp" || got["email"] != "u1@example.com" || got["source_ip"] != "1.1.1.1" {
+		t.Fatalf("unexpected access log: %#v", got)
 	}
 }
 

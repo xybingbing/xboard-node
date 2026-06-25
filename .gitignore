@@ -9,6 +9,9 @@ config.yml
 # Generated sing-box config
 singbox.json
 
+# 本地访问日志。
+/log/
+
 # 机器模式运行时节点目录，包含下发配置和证书私钥。
 /node-*/
 

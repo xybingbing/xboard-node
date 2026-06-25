@@ -16,7 +16,7 @@ usage() {
   install.sh --panel-url URL --machine-id ID --machine-token TOKEN [--binary PATH]
 
 环境变量也可用:
-  PANEL_URL, MACHINE_ID, MACHINE_TOKEN, KERNEL_TYPE, BIN_SOURCE
+  PANEL_URL, MACHINE_ID, MACHINE_TOKEN, BIN_SOURCE
 EOF
 }
 
@@ -74,12 +74,6 @@ machine:
   machine_id: ${MACHINE_ID}
   token: "${MACHINE_TOKEN}"
 
-kernel:
-  type: "singbox"
-
-log:
-  level: "info"
-  output: "stdout"
 EOF
 
 if command -v systemctl >/dev/null 2>&1; then

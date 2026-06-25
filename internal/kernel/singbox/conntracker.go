@@ -9,6 +9,7 @@ import (
 	"sync/atomic"
 	"time"
 
+	"github.com/cedar2025/xboard-node/internal/accesslog"
 	"github.com/cedar2025/xboard-node/internal/model"
 	"github.com/sagernet/sing-box/adapter"
 	"github.com/sagernet/sing/common/buf"
@@ -96,6 +97,8 @@ type ConnTracker struct {
 	globalDevices    map[int]map[string]bool
 	globalMu         sync.RWMutex
 	globalLastUpdate time.Time
+
+	accessLogger *accesslog.DailyLogger
 }
 
 func NewConnTracker(_ int) *ConnTracker {
@@ -113,6 +116,16 @@ func (t *ConnTracker) SetSpeedLimitFunc(fn func(uuid string) *rate.Limiter) {
 
 func (t *ConnTracker) SetDeviceLimitFunc(fn func(uuid string) (int, bool)) {
 	t.deviceLimitFunc.Store(&fn)
+}
+
+func (t *ConnTracker) SetAccessLogger(logger *accesslog.DailyLogger) {
+	t.accessLogger = logger
+}
+
+func (t *ConnTracker) CloseAccessLogger() {
+	if t.accessLogger != nil {
+		_ = t.accessLogger.Close()
+	}
 }
 
 func (t *ConnTracker) SetUserMap(m map[string]model.UserIdEmail) {
@@ -168,7 +181,7 @@ func (t *ConnTracker) RoutedConnection(
 	us := t.users[user.Uid]
 	t.usersMu.RUnlock()
 
-	println("调试----->>>>", "uid:", user.Uid, "email", user.Email, "sourceIP:", sourceIP, "Destination:", metadata.Destination.String())
+	t.logAccess("tcp", user, uuid, sourceIP, metadata.Destination.String())
 
 	if dlf := t.deviceLimitFunc.Load(); dlf != nil {
 		if limit, hasLimit := (*dlf)(uuid); hasLimit {
@@ -226,7 +239,7 @@ func (t *ConnTracker) RoutedPacketConnection(
 	us := t.users[user.Uid]
 	t.usersMu.RUnlock()
 
-	println("调试----->>>>", "uid:", user.Uid, "email", user.Email, "sourceIP:", sourceIP, "Destination:", metadata.Destination.String())
+	t.logAccess("udp", user, uuid, sourceIP, metadata.Destination.String())
 
 	if dlf := t.deviceLimitFunc.Load(); dlf != nil {
 		if limit, hasLimit := (*dlf)(uuid); hasLimit {
@@ -260,6 +273,20 @@ func (t *ConnTracker) RoutedPacketConnection(
 		limiter:    lim,
 		ctx:        ctx,
 	}
+}
+
+func (t *ConnTracker) logAccess(network string, user model.UserIdEmail, uuid, sourceIP, destination string) {
+	if t.accessLogger == nil {
+		return
+	}
+	t.accessLogger.Log(accesslog.Record{
+		Time:        time.Now(),
+		Network:     network,
+		UUID:        uuid,
+		Email:       user.Email,
+		SourceIP:    sourceIP,
+		Destination: destination,
+	})
 }
 
 // checkDeviceGate 拒绝超过设备数量限制的请求。

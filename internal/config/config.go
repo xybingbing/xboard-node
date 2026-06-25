@@ -72,6 +72,9 @@ type KernelConfig struct {
 	ConfigDir string `yaml:"config_dir"`
 	LogLevel  string `yaml:"log_level"`
 
+	// AccessLogDir 是独立访问日志目录，默认写入当前工作目录的 log 子目录。
+	AccessLogDir string `yaml:"access_log_dir"`
+
 	// GeoDataDir 是 GeoIP/GeoSite 数据库目录，sing-box 使用 geoip.db 和 geosite.db。
 	GeoDataDir string `yaml:"geo_data_dir"`
 
@@ -442,6 +445,9 @@ func (c *Config) setDefaultsFrom(baseDir string) {
 	}
 	if c.Kernel.GeoDataDir == "" {
 		c.Kernel.GeoDataDir = c.Kernel.ConfigDir
+	}
+	if c.Kernel.AccessLogDir == "" {
+		c.Kernel.AccessLogDir = "log"
 	}
 	if c.Kernel.LogLevel == "" {
 		c.Kernel.LogLevel = "warn"

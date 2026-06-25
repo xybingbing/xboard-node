@@ -18,6 +18,7 @@ import (
 	"github.com/sagernet/sing/service"
 	"golang.org/x/time/rate"
 
+	"github.com/cedar2025/xboard-node/internal/accesslog"
 	"github.com/cedar2025/xboard-node/internal/config"
 	"github.com/cedar2025/xboard-node/internal/kernel"
 	"github.com/cedar2025/xboard-node/internal/model"
@@ -76,11 +77,17 @@ func (s *SingBox) Start(nodeConfig *model.NodeSpec, users []model.UserSpec, tls 
 
 	nlog.Core().Debug("sing-box config generated", "len", len(data))
 
+	accessLogger, err := accesslog.NewDailyLogger(s.cfg.AccessLogDir)
+	if err != nil {
+		return fmt.Errorf("create access logger: %w", err)
+	}
+
 	ctx, cancel := context.WithCancel(context.Background())
 	ctx = include.Context(ctx)
 
 	opts, err := singJSON.UnmarshalExtendedContext[option.Options](ctx, data)
 	if err != nil {
+		_ = accessLogger.Close()
 		cancel()
 		return fmt.Errorf("parse sing-box options: %w", err)
 	}
@@ -95,11 +102,13 @@ func (s *SingBox) Start(nodeConfig *model.NodeSpec, users []model.UserSpec, tls 
 		Options: opts,
 	})
 	if err != nil {
+		_ = accessLogger.Close()
 		cancel()
 		return fmt.Errorf("create sing-box instance: %w", err)
 	}
 
 	if err := instance.Start(); err != nil {
+		_ = accessLogger.Close()
 		instance.Close()
 		cancel()
 		return fmt.Errorf("start sing-box: %w", err)
@@ -113,6 +122,7 @@ func (s *SingBox) Start(nodeConfig *model.NodeSpec, users []model.UserSpec, tls 
 	s.tls = tls
 
 	s.connTracker = NewConnTracker(0)
+	s.connTracker.SetAccessLogger(accessLogger)
 	s.connTracker.SetUserMap(buildUserMap(users))
 	if s.speedLimitFunc != nil {
 		s.connTracker.SetSpeedLimitFunc(s.speedLimitFunc)
@@ -146,6 +156,7 @@ func recycleOldBox(oldBox *box.Box, oldCancel context.CancelFunc, oldCtx context
 			}
 			time.Sleep(100 * time.Millisecond)
 		}
+		oldTracker.CloseAccessLogger()
 	}
 
 	oldBox.Close()
@@ -305,6 +316,7 @@ func (s *SingBox) stop() {
 			}
 			time.Sleep(100 * time.Millisecond)
 		}
+		s.connTracker.CloseAccessLogger()
 	}
 
 	s.box.Close()
